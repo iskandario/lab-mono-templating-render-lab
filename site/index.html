@@ -1,202 +1,56 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Templating Render Lab — стенд для сравнения шаблонизаторов и benchmark-запусков." />
-  <title>Templating Render Lab</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f3efe7">
+  <title>papergram</title>
+  <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #070b16;
-      --panel: rgba(18, 25, 43, .82);
-      --soft: rgba(255, 255, 255, .05);
-      --line: rgba(255, 255, 255, .12);
-      --text: #f4f6ff;
-      --muted: #9da8c4;
-      --purple: #a78bfa;
-      --violet: #7c3aed;
-      --cyan: #67e8f9;
-      --green: #86efac;
-    }
-
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      min-width: 320px;
-      min-height: 100vh;
-      margin: 0;
-      color: var(--text);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background:
-        radial-gradient(circle at 12% 5%, rgba(124, 58, 237, .25), transparent 30rem),
-        radial-gradient(circle at 92% 38%, rgba(8, 145, 178, .14), transparent 28rem),
-        var(--bg);
-    }
-
-    body::before {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      content: "";
-      opacity: .3;
-      background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
-      background-size: 42px 42px;
-      mask-image: linear-gradient(to bottom, black, transparent 88%);
-    }
-
-    a { color: inherit; }
-    .page { width: min(1080px, calc(100% - 40px)); margin: 0 auto; padding: 26px 0 46px; }
-    .topline { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-    .back { color: var(--cyan); font-size: .9rem; text-decoration: none; }
-    .back:hover { text-decoration: underline; }
-    .status { display: inline-flex; align-items: center; gap: 8px; color: var(--green); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
-    .status::before { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 14px var(--green); content: ""; }
-
-    .hero { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 42px; align-items: end; padding: 86px 0 68px; }
-    .eyebrow { margin: 0 0 16px; color: var(--cyan); font-size: .75rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
-    h1 { max-width: 760px; margin: 0; font-size: clamp(3.3rem, 8vw, 6.6rem); letter-spacing: -.08em; line-height: .9; }
-    .lead { max-width: 720px; margin: 24px 0 0; color: var(--muted); font-size: 1.08rem; line-height: 1.75; }
-    .actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 29px; }
-    .button { display: inline-flex; align-items: center; gap: 9px; padding: 12px 16px; border: 1px solid rgba(167,139,250,.55); border-radius: 12px; color: #f5f3ff; font-weight: 800; text-decoration: none; background: rgba(124,58,237,.32); transition: transform 180ms ease, background 180ms ease; }
-    .button.secondary { border-color: var(--line); color: var(--muted); background: var(--soft); }
-    .button:hover, .button:focus-visible { outline: none; transform: translateY(-2px); background: rgba(124,58,237,.56); }
-    .button.secondary:hover, .button.secondary:focus-visible { background: rgba(255,255,255,.09); }
-
-    .hero-card { padding: 22px; border: 1px solid rgba(167,139,250,.28); border-radius: 22px; background: linear-gradient(145deg, rgba(124,58,237,.24), rgba(18,25,43,.8)); box-shadow: 0 24px 70px rgba(0,0,0,.25); }
-    .hero-card-label { margin-bottom: 24px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; }
-    .hero-stat { padding: 15px 0; border-top: 1px solid var(--line); }
-    .hero-stat:first-of-type { border-top: 0; }
-    .hero-stat strong { display: block; color: var(--text); font-size: 1.75rem; letter-spacing: -.05em; }
-    .hero-stat span { display: block; margin-top: 4px; color: var(--muted); font-size: .8rem; }
-
-    section { padding: 58px 0; border-top: 1px solid var(--line); }
-    .section-heading { margin-bottom: 26px; }
-    .section-heading h2 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.8rem); letter-spacing: -.06em; }
-    .section-heading p { max-width: 720px; margin: 12px 0 0; color: var(--muted); line-height: 1.7; }
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
-    .panel { padding: 25px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
-    .panel h3 { margin: 0 0 17px; font-size: 1rem; }
-    .stack { display: flex; flex-wrap: wrap; gap: 9px; }
-    .chip { padding: 9px 12px; border: 1px solid var(--line); border-radius: 999px; color: #ddd6fe; background: rgba(167,139,250,.1); }
-    .chip.engine { color: #cffafe; background: rgba(34,211,238,.1); }
-    .feature-list { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
-    .feature-list li { display: flex; gap: 11px; padding: 12px 13px; border-radius: 12px; color: var(--muted); line-height: 1.5; background: var(--soft); }
-    .feature-list li::before { color: var(--green); content: "✓"; font-weight: 900; }
-    .engine-copy { margin: 0 0 16px; color: var(--muted); line-height: 1.65; }
-
-    .team-card { display: flex; align-items: center; gap: 17px; max-width: 410px; padding: 20px; border: 1px solid rgba(103,232,249,.25); border-radius: 18px; background: linear-gradient(135deg, rgba(103,232,249,.1), rgba(255,255,255,.035)); }
-    .avatar { display: grid; width: 58px; height: 58px; flex: 0 0 auto; place-items: center; border: 1px solid rgba(167,139,250,.6); border-radius: 17px; color: #f5f3ff; font-weight: 900; background: linear-gradient(135deg, var(--violet), #155e75); }
-    .team-card strong { display: block; font-size: 1.05rem; }
-    .team-card span { display: block; margin-top: 5px; color: var(--muted); font-size: .83rem; }
-    footer { display: flex; justify-content: space-between; gap: 18px; padding-top: 26px; color: var(--muted); font-size: .78rem; }
-    footer a { color: var(--cyan); text-decoration: none; }
-    footer a:hover { text-decoration: underline; }
-
-    @media (max-width: 760px) {
-      .page { width: min(100% - 28px, 560px); }
-      .hero { grid-template-columns: 1fr; gap: 30px; padding: 65px 0 50px; }
-      .grid { grid-template-columns: 1fr; }
-      footer { display: block; line-height: 1.8; }
-      footer span { display: block; }
-      footer span + span { margin-top: 8px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after { transition-duration: .01ms !important; }
-    }
+    :root{--ink:#221c2a;--violet:#43117b;--paper:#f4efe6;--paper-edge:rgba(32,23,37,.18);--paper-shadow-rest:0 10px 24px rgba(34,24,17,.14);--paper-shadow-lift:0 22px 40px rgba(34,24,17,.28);--paper-press:translateY(1px)}
+    *{box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden}
+    body{margin:0;color:var(--ink);font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;background:var(--paper)}button{font:inherit;cursor:pointer}
+    .papergram{position:relative;width:100%;height:100%;overflow:hidden;background-color:var(--paper)}
+    .canvas{position:absolute;inset:0;overflow:hidden;touch-action:none;overscroll-behavior:none;cursor:grab}.canvas.is-dragging{cursor:grabbing}.canvas.edit-mode{cursor:crosshair}
+    .world{position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0;will-change:transform;isolation:isolate}.world:before{content:"";position:absolute;z-index:-1;left:-1200px;top:-1700px;width:2400px;height:3400px;pointer-events:none;background-image:linear-gradient(rgba(244,239,230,.12),rgba(244,239,230,.12)),url('assets/paper-scan.png');background-size:cover;background-position:center;background-blend-mode:multiply;box-shadow:0 0 0 1px rgba(34,28,42,.03)}
+    .paper-object{position:absolute;overflow:hidden;background:#faf7f0;border:1px solid var(--paper-edge);box-shadow:var(--paper-shadow-rest);transform-origin:center;touch-action:none;will-change:transform;user-select:none}.paper-object[data-interaction-state="lifted"]{box-shadow:var(--paper-shadow-lift)}
+    .paper-object img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}.paper-object:after{content:"";position:absolute;inset:0;border:1px solid rgba(255,255,255,.52);pointer-events:none}.paper-object.selected{box-shadow:0 18px 34px rgba(34,24,17,.25);z-index:100}.paper-object.lifted{box-shadow:0 22px 40px rgba(34,24,17,.28);filter:saturate(1.05) contrast(1.02)}.paper-object.arriving{animation:paper-arrives .42s cubic-bezier(.22,.8,.25,1) both}@keyframes paper-arrives{from{opacity:0;transform:translate(-50%,-50%) scale(.82) rotate(-5deg)}to{opacity:1}}
+    .paper-object.crumpling{animation:paper-crumple .72s cubic-bezier(.2,.8,.25,1) both;pointer-events:none}.paper-object.crumpling:before{content:"";position:absolute;z-index:2;inset:9%;opacity:0;background:repeating-linear-gradient(72deg,transparent 0 8px,rgba(34,28,42,.22) 9px 10px,transparent 11px 17px);mix-blend-mode:multiply;animation:paper-wrinkles .72s ease both}@keyframes paper-wrinkles{0%,25%{opacity:0;transform:scale(1.1) rotate(0)}52%{opacity:.72;transform:scale(.7,.82) rotate(-18deg)}100%{opacity:0;transform:scale(.2) rotate(45deg)}}@keyframes paper-crumple{0%{opacity:1;filter:saturate(1);transform:translate(-50%,-50%) rotate(var(--paper-rotation,0deg)) scale(1)}30%{transform:translate(-50%,-50%) rotate(-8deg) scale(.9,.72) skew(-7deg,5deg);filter:saturate(.82) contrast(1.08)}64%{transform:translate(-50%,-50%) rotate(18deg) scale(.42,.52) skew(12deg,-8deg);border-radius:38% 62% 44% 56%;filter:contrast(1.35) saturate(.55)}100%{opacity:0;transform:translate(-50%,-50%) rotate(75deg) scale(.08);filter:blur(1px) contrast(1.5)}}
+    .paper-tools{position:absolute;z-index:12;left:18px;bottom:20px;display:flex;align-items:end;gap:8px}.paper-button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:104px;height:48px;padding:0 14px;overflow:hidden;border:1px solid rgba(67,17,123,.2);color:var(--violet);background:linear-gradient(145deg,#fffdf8,#f2eadc);box-shadow:2px 3px 0 rgba(67,17,123,.12);font:500 13px/1 "Avenir Next","Helvetica Neue",system-ui,sans-serif;letter-spacing:.015em;text-shadow:.35px 0 currentColor,0 .25px currentColor;transition:transform .16s ease,box-shadow .16s ease}.paper-button::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 18% 22%,rgba(255,255,255,.62),transparent 34%),linear-gradient(108deg,transparent 35%,rgba(97,64,32,.045) 50%,transparent 66%);opacity:.8;mix-blend-mode:multiply}.paper-button>*{position:relative;z-index:1}.paper-button:nth-child(2){transform:rotate(-1.5deg)}.paper-button:nth-child(3){transform:rotate(1.2deg)}.paper-button:nth-child(4){transform:rotate(-.8deg)}.paper-button:nth-child(5){transform:rotate(1.8deg)}.paper-button:hover{transform:translateY(-2px) rotate(0);box-shadow:3px 5px 0 rgba(67,17,123,.16)}.paper-button:active{transform:translateY(1px);box-shadow:1px 2px 0 rgba(67,17,123,.1)}.paper-button .glyph{font-size:21px;line-height:1;font-weight:400}.paper-button .label{display:inline}.paper-button[data-action="add"]{min-width:128px}.paper-button[data-action="add"] .glyph{font-size:24px}
+    .paper-menu{position:absolute;z-index:13;right:18px;bottom:78px;display:flex;gap:8px}.paper-menu[hidden]{display:none}.paper-menu .paper-button{min-width:112px}.paper-menu .paper-button[data-action="edit"]{background:linear-gradient(145deg,#f7efff,#e9ddf5)}
+    .paper-zoom{position:absolute;z-index:12;right:18px;top:18px;display:flex;gap:6px}.paper-zoom .paper-button{min-width:44px;width:44px;height:44px;padding:0;font-size:20px}.paper-zoom .paper-button:active{transform:translateY(1px)}
+    .trash-zone{position:absolute;z-index:14;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));display:grid;place-items:center;width:78px;height:78px;opacity:0;transform:translateY(14px) scale(.82);pointer-events:none;transition:opacity .2s ease,transform .24s cubic-bezier(.2,.8,.25,1)}.trash-zone.is-visible{opacity:1;transform:translateY(0) scale(1)}.trash-zone.is-active{transform:translateY(-5px) scale(1.1)}.trash-zone[hidden]{display:none}.trash-bin{position:relative;width:52px;height:54px;color:var(--violet);filter:drop-shadow(3px 4px 0 rgba(67,17,123,.14))}.trash-bin:before{content:"";position:absolute;left:8px;right:8px;bottom:2px;height:40px;border:3px solid currentColor;border-top:0;border-radius:4px 4px 12px 12px;background:linear-gradient(90deg,transparent 30%,rgba(67,17,123,.08) 31% 35%,transparent 36% 63%,rgba(67,17,123,.08) 64% 68%,transparent 69%)}.trash-bin:after{content:"";position:absolute;left:3px;right:3px;top:5px;height:8px;border:3px solid currentColor;border-radius:5px;box-shadow:0 -8px 0 -2px currentColor}.trash-label{position:absolute;bottom:-4px;white-space:nowrap;font:11px/1 "Iowan Old Style",Georgia,serif;color:var(--violet);background:#f4efe6;padding:3px 6px;box-shadow:2px 2px 0 rgba(67,17,123,.12);transform:rotate(-3deg)}.trash-zone.is-active .trash-bin{animation:trash-breathe .5s ease-in-out infinite alternate}@keyframes trash-breathe{to{transform:scale(1.08) rotate(-3deg)}}
+    .status{position:absolute;z-index:10;right:20px;top:calc(19px + env(safe-area-inset-top));color:rgba(34,28,42,.52);font-size:11px;opacity:0;transition:opacity .2s}.papergram.show-status .status{opacity:1}.toast{position:absolute;z-index:20;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));padding:10px 14px;color:#fff;font:13px "Iowan Old Style",Georgia,serif;background:var(--violet);box-shadow:3px 4px 0 rgba(67,17,123,.18);opacity:0;transform:translate(-50%,8px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}#photoInput{display:none}
+    .paper-modal{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:24px;background:rgba(34,28,42,.22);backdrop-filter:blur(3px)}.paper-modal[hidden]{display:none}.paper-sheet{width:min(88vw,420px);padding:16px;background:linear-gradient(145deg,#fffdf8,#f1e9db);border:1px solid rgba(67,17,123,.22);box-shadow:8px 12px 0 rgba(67,17,123,.16);transform:rotate(-1deg)}.paper-sheet img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border:1px solid rgba(34,24,17,.16)}.paper-sheet h2{margin:16px 0 4px;font:500 22px/1.05 Georgia,serif;color:var(--violet)}.paper-sheet p{margin:0 0 16px;color:rgba(34,28,42,.58);font-size:12px}.sheet-actions{display:flex;gap:8px}.sheet-actions .paper-button{flex:1;min-width:0}.papergram.is-editing .paper-menu .paper-button[data-action="edit"]{box-shadow:inset 0 0 0 2px rgba(67,17,123,.24),2px 3px 0 rgba(67,17,123,.12)}
+    @media(max-width:600px){.paper-zoom{right:12px;top:calc(12px + env(safe-area-inset-top))}.paper-tools{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));gap:5px}.paper-button{flex:1;min-width:0;height:46px;padding:0 8px;gap:5px;font-size:12px}.paper-button[data-action="add"]{min-width:0}.paper-button .glyph{font-size:18px}.paper-menu{left:12px;right:12px;bottom:calc(68px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.paper-menu .paper-button{min-width:0;height:48px;padding:0 8px;font-size:12px}.trash-zone{right:12px;bottom:calc(78px + env(safe-area-inset-bottom));width:72px;height:72px}.trash-bin{transform:scale(.9)}}
+    @media(min-width:601px) and (max-width:1024px){.trash-zone{right:18px;bottom:calc(26px + env(safe-area-inset-bottom))}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
   </style>
 </head>
 <body>
-  <div class="page">
-    <div class="topline">
-      <a class="back" href="https://se.ifmo.ru/~s506911/">← На главную</a>
-      <span class="status">Sandbox online</span>
+  <main class="papergram" id="app">
+    <div class="status" id="status">100%</div>
+    <div class="canvas" id="canvas" aria-label="Papergram canvas"><div class="world" id="world"></div></div>
+    <div class="paper-zoom" aria-label="Масштаб мира">
+      <button class="paper-button" id="zoomOut" aria-label="Уменьшить масштаб" title="Уменьшить">−</button>
+      <button class="paper-button" id="zoomIn" aria-label="Увеличить масштаб" title="Увеличить">＋</button>
     </div>
-
-    <main>
-      <section class="hero" style="border-top: 0;">
-        <div>
-          <p class="eyebrow">Исследование экосистем веб-языков и веб-технологий</p>
-          <h1>Templating<br />Render Lab</h1>
-          <p class="lead">Стенд для сравнения шаблонизаторов, проверки результата рендера и сохранения benchmark-запусков. Один JSON-контекст — несколько движков — понятный результат.</p>
-          <div class="actions">
-            <a class="button" href="https://se.ifmo.ru/~s506911/projects/templating-render-lab/sandbox/">Открыть sandbox <span aria-hidden="true">↗</span></a>
-            <a class="button secondary" href="https://github.com/iskandario/lab-mono-templating-render-lab" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
-          </div>
-        </div>
-        <aside class="hero-card" aria-label="Ключевые параметры проекта">
-          <div class="hero-card-label">project / render-lab</div>
-          <div class="hero-stat"><strong>03</strong><span>поддерживаемых движка</span></div>
-          <div class="hero-stat"><strong>02</strong><span>template slot-а для сравнения</span></div>
-          <div class="hero-stat"><strong>p95</strong><span>метрика для честного benchmark</span></div>
-        </aside>
-      </section>
-
-      <section>
-        <div class="section-heading">
-          <h2>Что делает проект</h2>
-          <p>Пользователь редактирует шаблоны и общий JSON-контекст, запускает preview или benchmark, сравнивает результат двух slot-ов и сохраняет удачные шаблоны или запуски для дальнейшего анализа.</p>
-        </div>
-        <div class="grid">
-          <article class="panel">
-            <h3>Возможности</h3>
-            <ul class="feature-list">
-              <li>Два template slot-а для сравнения вариантов.</li>
-              <li>Общий JSON-контекст для честного сравнения движков.</li>
-              <li>Preview и benchmark с avg, min, max, p95 и размером output.</li>
-              <li>Публичная библиотека шаблонов и личный dashboard.</li>
-              <li>Share-ссылки на сохранённое состояние sandbox.</li>
-            </ul>
-          </article>
-          <article class="panel">
-            <h3>Поддерживаемые движки</h3>
-            <p class="engine-copy">Движки загружаются на клиенте по требованию, а редактор подстраивает подсветку под активный slot.</p>
-            <div class="stack">
-              <span class="chip engine">Handlebars</span>
-              <span class="chip engine">Pug</span>
-              <span class="chip engine">EJS</span>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section>
-        <div class="section-heading">
-          <h2>Стек</h2>
-          <p>Клиентская песочница, редактор кода и backend-слой для сохранения результатов экспериментов.</p>
-        </div>
-        <div class="stack">
-          <span class="chip">Vue</span>
-          <span class="chip">TypeScript</span>
-          <span class="chip">Vite</span>
-          <span class="chip">Monaco Editor</span>
-          <span class="chip">PHP 8.2</span>
-          <span class="chip">PostgreSQL</span>
-        </div>
-      </section>
-
-      <section>
-        <div class="section-heading">
-          <h2>Кто делал проект</h2>
-          <p>Практическую работу самостоятельно выполнил автор проекта.</p>
-        </div>
-        <article class="team-card">
-          <div class="avatar" aria-hidden="true">ГИ</div>
-          <div>
-            <strong>Гарифуллин Искандар</strong>
-            <span>Ильданович · автор проекта</span>
-          </div>
-        </article>
-      </section>
-    </main>
-
-    <footer>
-      <span>Проект • Templating Render Lab</span>
-      <span><a href="https://se.ifmo.ru/~s506911/projects/templating-render-lab/sandbox/">Перейти к sandbox</a> · <a href="https://github.com/iskandario/lab-mono-templating-render-lab" target="_blank" rel="noreferrer">исходный код</a></span>
-    </footer>
-  </div>
+    <div class="trash-zone" id="trashZone" hidden aria-label="Корзина"><div class="trash-bin" aria-hidden="true"></div><span class="trash-label">корзина</span></div>
+    <nav class="paper-tools" aria-label="Papergram tools">
+      <button class="paper-button" id="addPaper" data-action="add" aria-label="Добавить бумагу"><span class="glyph">＋</span><span class="label">бумага</span></button>
+      <button class="paper-button" id="fitPaper" aria-label="Показать весь мир" title="Показать весь мир"><span class="glyph">⊙</span><span class="label">мир</span></button>
+      <button class="paper-button" id="settingsPaper" aria-expanded="false" aria-controls="paperMenu" aria-label="Открыть меню" title="Меню"><span class="glyph">· · ·</span><span class="label">ещё</span></button>
+    </nav>
+    <div class="paper-menu" id="paperMenu" hidden aria-label="Действия с миром">
+      <button class="paper-button" id="fullPaper" aria-label="Открыть полный экран" title="Полный экран"><span class="glyph">⌗</span><span class="label">экран</span></button>
+      <button class="paper-button" id="sharePaper" aria-label="Поделиться своей стеной" title="Поделиться своей стеной"><span class="glyph">↗</span><span class="label">поделиться</span></button>
+      <button class="paper-button" id="editPaper" data-action="edit" aria-pressed="false" aria-label="Переместить бумагу"><span class="glyph">✎</span><span class="label">двигать</span></button>
+    </div>
+    <section class="paper-modal" id="paperModal" hidden aria-modal="true" role="dialog" aria-label="Бумага">
+      <article class="paper-sheet"><img id="paperModalImage" alt="Выбранная бумага"><h2 id="paperModalTitle">момент</h2><p id="paperModalMeta">часть твоего paper internet</p><div class="sheet-actions"><button class="paper-button" id="paperModalClose">закрыть</button><button class="paper-button" id="paperModalShare">↗ поделиться</button></div></article>
+    </section>
+    <input id="photoInput" type="file" accept="image/*" capture="environment"><div class="toast" id="toast" role="status"></div>
+  </main>
+  <script src="js/papergram.bundle.js?v=e947275ad1914c1a"></script>
 </body>
 </html>

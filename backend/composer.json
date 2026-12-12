@@ -34,7 +34,8 @@
       "infrastructure/presentation/http/controller/AccountCommandControllers.php",
       "infrastructure/presentation/http/controller/QueryControllers.php",
       "infrastructure/presentation/http/controller/SaveStateController.php",
-      "infrastructure/presentation/http/controller/GetStateController.php"
+      "infrastructure/presentation/http/controller/GetStateController.php",
+      "infrastructure/presentation/http/controller/EvaConnectControllers.php"
     ]
   }
 }

@@ -31,6 +31,11 @@ use infrastructure\presentation\http\controller\StartRenderRunController;
 use infrastructure\presentation\http\controller\SwaggerUiController;
 use infrastructure\presentation\http\controller\UpdateTemplateBodyController;
 use infrastructure\presentation\http\controller\UpdateTemplatePublicityController;
+use infrastructure\presentation\http\controller\CreateEvaTaskController;
+use infrastructure\presentation\http\controller\GetEvaContextController;
+use infrastructure\presentation\http\controller\GetEvaTaskController;
+use infrastructure\presentation\http\controller\RecordEvaResultController;
+use infrastructure\presentation\http\controller\SendEvaMessageController;
 
 final class CommandRoutes
 {
@@ -67,6 +72,11 @@ final class CommandRoutes
             LogoutUserController::class,
             OpenApiJsonController::class,
             SwaggerUiController::class,
+            SendEvaMessageController::class,
+            CreateEvaTaskController::class,
+            GetEvaTaskController::class,
+            GetEvaContextController::class,
+            RecordEvaResultController::class,
         ];
     }
 

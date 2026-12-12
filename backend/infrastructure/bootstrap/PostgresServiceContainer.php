@@ -93,6 +93,12 @@ use infrastructure\repository\postgres\PostgresConnectionFactory;
 use infrastructure\repository\postgres\PostgresPasswordResetTokenRepository;
 use infrastructure\repository\postgres\PostgresRenderRunRepository;
 use infrastructure\repository\postgres\PostgresSharedStateRepository;
+use infrastructure\repository\postgres\PostgresEvaConnectRepository;
+use infrastructure\presentation\http\controller\CreateEvaTaskController;
+use infrastructure\presentation\http\controller\GetEvaContextController;
+use infrastructure\presentation\http\controller\GetEvaTaskController;
+use infrastructure\presentation\http\controller\RecordEvaResultController;
+use infrastructure\presentation\http\controller\SendEvaMessageController;
 use infrastructure\repository\postgres\PostgresTemplateRepository;
 use infrastructure\repository\postgres\PostgresUserRepository;
 use infrastructure\support\NativePasswordHasher;
@@ -141,6 +147,11 @@ final class PostgresServiceContainer
             LogoutUserController::class => $this->get(LogoutUserController::class, fn () => new LogoutUserController($this->logoutUserUseCase(), $this->sessionCookieFactory())),
             OpenApiJsonController::class => $this->get(OpenApiJsonController::class, fn () => new OpenApiJsonController(new OpenApiDocumentFactory(CommandRoutes::controllerClasses()))),
             SwaggerUiController::class => $this->get(SwaggerUiController::class, fn () => new SwaggerUiController()),
+            SendEvaMessageController::class => $this->get(SendEvaMessageController::class, fn () => new SendEvaMessageController($this->evaConnectRepository(), $this->idGenerator(), $this->clock())),
+            CreateEvaTaskController::class => $this->get(CreateEvaTaskController::class, fn () => new CreateEvaTaskController($this->evaConnectRepository(), $this->idGenerator(), $this->clock())),
+            GetEvaTaskController::class => $this->get(GetEvaTaskController::class, fn () => new GetEvaTaskController($this->evaConnectRepository(), $this->idGenerator(), $this->clock())),
+            GetEvaContextController::class => $this->get(GetEvaContextController::class, fn () => new GetEvaContextController($this->evaConnectRepository(), $this->idGenerator(), $this->clock())),
+            RecordEvaResultController::class => $this->get(RecordEvaResultController::class, fn () => new RecordEvaResultController($this->evaConnectRepository(), $this->idGenerator(), $this->clock())),
             default => throw new \InvalidArgumentException('Unknown controller: ' . $className),
         };
     }
@@ -375,6 +386,11 @@ final class PostgresServiceContainer
     public function sharedStateRepository(): PostgresSharedStateRepository
     {
         return $this->get(PostgresSharedStateRepository::class, fn () => new PostgresSharedStateRepository($this->connection()));
+    }
+
+    public function evaConnectRepository(): PostgresEvaConnectRepository
+    {
+        return $this->get(PostgresEvaConnectRepository::class, fn () => new PostgresEvaConnectRepository($this->connection()));
     }
 
     private function connection(): PDO

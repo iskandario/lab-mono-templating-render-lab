@@ -4,9 +4,9 @@ services:
     environment:
       POSTGRES_DB: render_lab
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: secret
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret}
     ports:
-      - "${POSTGRES_HOST_PORT:-5432}:5432"
+      - "${POSTGRES_HOST_IP:-0.0.0.0}:${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -20,7 +20,7 @@ services:
     environment:
       POSTGRES_DB: render_lab
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: secret
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret}
       POSTGRES_HOST: db
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:4173,http://127.0.0.1:4173}
       JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me-32chars}
@@ -31,8 +31,12 @@ services:
       COOKIE_HTTPONLY: ${COOKIE_HTTPONLY:-true}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_INIT_DATA_MAX_AGE: ${TELEGRAM_INIT_DATA_MAX_AGE:-86400}
+      PAPERGRAM_PUBLIC_ORIGIN: ${PAPERGRAM_PUBLIC_ORIGIN:-http://localhost:4173}
+      PAPERGRAM_API_URL: ${PAPERGRAM_API_URL:-http://localhost:8000}
     ports:
-      - "8000:8000"
+      - "${BACKEND_HOST_IP:-0.0.0.0}:${BACKEND_HOST_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -43,7 +47,7 @@ services:
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
     ports:
-      - "${FRONTEND_HOST_PORT:-4173}:4173"
+      - "${FRONTEND_HOST_IP:-0.0.0.0}:${FRONTEND_HOST_PORT:-4173}:4173"
     depends_on:
       - backend
 

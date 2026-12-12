@@ -1,0 +1,10 @@
+# Preserve the existing Telegram todo app at the domain root.
+Options -Indexes
+DirectoryIndex index.php
+
+RewriteEngine On
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteRule ^\.well-known/ - [L]
+RewriteRule ^papergram(?:/|$) - [L]
+RewriteCond %{REQUEST_URI} !/index\.php$
+RewriteRule ^ index.php [L,QSA]

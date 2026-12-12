@@ -26,6 +26,12 @@ final class JsonResponse
         return self::create(201, $payload, $headers);
     }
 
+    /** @param array<string, mixed> $payload */
+    public static function accepted(array $payload, array $headers = []): HttpResponse
+    {
+        return self::create(202, $payload, $headers);
+    }
+
     /**
      * @param array<string, string[]> $headers
      */
