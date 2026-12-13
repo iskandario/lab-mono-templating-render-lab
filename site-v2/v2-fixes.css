@@ -6,13 +6,13 @@ body:before{opacity:.08}
 #paperStage:before{opacity:.34;filter:saturate(.55) contrast(.94)}
 .welcome-note{display:none}
 html,body{background:#211e20}
-body:before{background-image:url("./assets/paper-bg.png");background-size:896px 1344px;opacity:.12;mix-blend-mode:normal}
-#surface{background:#eee9dd url("./assets/paper-bg.png") center/cover no-repeat;}
-#paperStage:before{background-image:url("./assets/paper-bg.png");background-size:896px 1344px;opacity:.78;filter:none}
+body:before{background-image:url("./assets/paper-bg.webp");background-size:896px 1344px;opacity:.12;mix-blend-mode:normal}
+#surface{background:#eee9dd url("./assets/paper-bg.webp") center/cover no-repeat;}
+#paperStage:before{background-image:url("./assets/paper-bg.webp");background-size:896px 1344px;opacity:.78;filter:none}
 .paperStage:before,#paperStage:before{display:none}
 .topbar{filter:drop-shadow(0 3px 4px rgba(38,26,19,.09))}
-.room-mark,.presence{background:#f4efe4 url("./assets/paper-bg.png") center/520px 780px;border-color:rgba(38,26,19,.16);backdrop-filter:none;}
-.paper-tools button{position:relative;overflow:hidden;border:1px solid rgba(38,26,19,.18);background:#f4efe4 url("./assets/paper-bg.png") center/520px 780px;color:var(--ink);box-shadow:3px 4px 0 rgba(50,16,107,.14),0 9px 16px rgba(38,26,19,.13);text-shadow:.2px .2px 0 rgba(50,16,107,.35)}
+.room-mark,.presence{background:#f4efe4 url("./assets/paper-bg.webp") center/520px 780px;border-color:rgba(38,26,19,.16);backdrop-filter:none;}
+.paper-tools button{position:relative;overflow:hidden;border:1px solid rgba(38,26,19,.18);background:#f4efe4 url("./assets/paper-bg.webp") center/520px 780px;color:var(--ink);box-shadow:3px 4px 0 rgba(50,16,107,.14),0 9px 16px rgba(38,26,19,.13);text-shadow:.2px .2px 0 rgba(50,16,107,.35)}
 .paper-tools button:before{content:"";position:absolute;inset:4px;border:1px solid rgba(50,16,107,.12);pointer-events:none}
 .paper-tools button:after{content:"";position:absolute;left:8px;right:8px;top:7px;height:1px;background:rgba(255,255,255,.55);transform:rotate(-.7deg);pointer-events:none}
 .paper-tools button:hover,.paper-tools button:focus-visible{box-shadow:4px 6px 0 rgba(50,16,107,.18),0 12px 19px rgba(38,26,19,.15)}

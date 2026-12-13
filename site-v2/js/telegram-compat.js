@@ -8,7 +8,6 @@ export function createTelegramCompat(){
   const applyTheme=()=>{
     const params=tg?.themeParams||{};
     if(params.bg_color) root.style.setProperty('--paper',params.bg_color);
-    if(params.text_color) root.style.setProperty('--charcoal',params.text_color);
   };
 
   if(tg){
