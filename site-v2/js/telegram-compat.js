@@ -1,5 +1,5 @@
 export function createTelegramCompat(){
-  const tg=window.Telegram?.WebApp;
+  let tg=window.Telegram?.WebApp||null;
   const root=document.documentElement;
   const applyViewport=()=>{
     const height=tg?.viewportStableHeight||tg?.viewportHeight||window.innerHeight;
@@ -10,7 +10,9 @@ export function createTelegramCompat(){
     if(params.bg_color) root.style.setProperty('--paper',params.bg_color);
   };
 
-  if(tg){
+  const connect=()=>{
+    tg=window.Telegram?.WebApp||null;
+    if(!tg)return;
     try{
       tg.ready();
       tg.expand();
@@ -22,7 +24,10 @@ export function createTelegramCompat(){
       tg.onEvent?.('themeChanged',applyTheme);
       tg.onEvent?.('viewportChanged',applyViewport);
     }catch{}
-  }
+  };
+
+  connect();
+  window.addEventListener('papergram:telegram-ready',connect,{once:true});
   window.addEventListener('resize',applyViewport,{passive:true});
   applyViewport();
 

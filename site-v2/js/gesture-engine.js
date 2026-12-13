@@ -5,7 +5,7 @@ const center=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 export class GestureEngine {
   constructor({surface,onCamera,onObject,onRelease,onTap}) {
     this.surface=surface; this.onCamera=onCamera; this.onObject=onObject; this.onRelease=onRelease; this.onTap=onTap;
-    this.pointers=new Map(); this.active=null; this.start=null; this.pinch=null; this.bind();
+    this.pointers=new Map(); this.active=null; this.start=null; this.pinch=null; this.wheelFrame=0; this.wheelQueue=null; this.bind();
   }
   bind(){
     this.surface.addEventListener('pointerdown',e=>this.down(e));
@@ -57,9 +57,23 @@ export class GestureEngine {
   }
   wheel(e){
     e.preventDefault();
-    if(e.ctrlKey||e.metaKey)this.onCamera('zoom',{delta:e.deltaY,x:e.clientX,y:e.clientY});
-    else if(e.shiftKey)this.onObject('rotate',null,e.deltaY);
-    else if(e.altKey)this.onObject('scale',null,e.deltaY);
-    else this.onCamera('pan',-e.deltaX,-e.deltaY);
+    if(e.shiftKey){this.onObject('rotate',null,e.deltaY);return;}
+    if(e.altKey){this.onObject('scale',null,e.deltaY);return;}
+    const zooming=e.ctrlKey||e.metaKey;
+    const unit=e.deltaMode===1?16:e.deltaMode===2?window.innerHeight:1;
+    const dx=Math.max(-120,Math.min(120,e.deltaX*unit));
+    const dy=Math.max(-120,Math.min(120,e.deltaY*unit));
+    if(zooming){
+      this.wheelQueue={kind:'zoom',delta:(this.wheelQueue?.delta||0)+dy,x:e.clientX,y:e.clientY};
+    }else{
+      this.wheelQueue={kind:'pan',dx:(this.wheelQueue?.dx||0)+dx,dy:(this.wheelQueue?.dy||0)+dy};
+    }
+    if(this.wheelFrame)return;
+    this.wheelFrame=requestAnimationFrame(()=>{
+      const queued=this.wheelQueue; this.wheelQueue=null; this.wheelFrame=0;
+      if(!queued)return;
+      if(queued.kind==='zoom')this.onCamera('zoom',{delta:queued.delta*.72,x:queued.x,y:queued.y});
+      else this.onCamera('pan',-queued.dx,-queued.dy);
+    });
   }
 }
