@@ -50,18 +50,28 @@ class GestureEngine {
     this.surface.addEventListener('pointerup',e=>this.up(e));
     this.surface.addEventListener('pointercancel',e=>this.up(e));
     this.surface.addEventListener('wheel',e=>this.wheel(e),{passive:false});
+    this.surface.addEventListener('gesturestart',e=>{e.preventDefault();this.nativeScale=1;this.nativeGesture=true;},{passive:false});
+    this.surface.addEventListener('gesturechange',e=>{
+      e.preventDefault();
+      const scale=Number.isFinite(e.scale)&&e.scale>0?e.scale:1;
+      this.onCamera('pinch',{scale:scale/(this.nativeScale||1),dx:0,dy:0,center:{x:e.clientX,y:e.clientY}});
+      this.nativeScale=scale;
+    },{passive:false});
+    this.surface.addEventListener('gestureend',e=>{e.preventDefault();this.nativeGesture=false;this.nativeScale=1;},{passive:false});
   }
   down(e){
     const target=e.target.closest('[data-paper-id]');
     this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,target});
     this.surface.setPointerCapture?.(e.pointerId);
     if(this.pointers.size===1){
-      this.start={x:e.clientX,y:e.clientY};
+      this.start={x:e.clientX,y:e.clientY,moved:false};
       this.active=target?{kind:'object',id:target.dataset.paperId,node:target}:{kind:'camera'};
       if(target)this.onObject('start',this.active,e);
     } else if(this.pointers.size===2){
       const [a,b]=[...this.pointers.values()];
       const samePaper=a.target&&b.target&&a.target===b.target;
+      if(!samePaper&&this.active?.id)this.onRelease(this.active,{...e,type:'pointercancel'});
+      this.start=null;
       this.active=samePaper?{kind:'object-pinch',id:a.target.dataset.paperId,node:a.target}:{kind:'camera-pinch'};
       this.pinch={center:center(a,b),distance:distance(a,b),angle:angle(a,b)};
     }
@@ -70,6 +80,12 @@ class GestureEngine {
   move(e){
     const p=this.pointers.get(e.pointerId); if(!p)return;
     const dx=e.clientX-p.x,dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
+    if(this.start&&Math.hypot(e.clientX-this.start.x,e.clientY-this.start.y)>=8)this.start.moved=true;
+    if(this.pinch&&this.pinch.distance<1&&this.pointers.size>=2){
+      const [a,b]=[...this.pointers.values()];
+      this.pinch={center:center(a,b),distance:distance(a,b),angle:angle(a,b)};
+      return;
+    }
     if(this.active?.kind==='camera')this.onCamera('pan',dx,dy);
     else if(this.active?.kind==='object')this.onObject('move',this.active,dx,dy,e);
     else if(this.active?.kind==='camera-pinch'&&this.pointers.size>=2){
@@ -84,8 +100,13 @@ class GestureEngine {
     e.preventDefault();
   }
   up(e){
-    const was=this.active, isTap=this.start&&Math.hypot(e.clientX-this.start.x,e.clientY-this.start.y)<8;
+    const was=this.active, isTap=e.type!=='pointercancel'&&this.start&&!this.start.moved&&Math.hypot(e.clientX-this.start.x,e.clientY-this.start.y)<8;
     this.pointers.delete(e.pointerId);
+    if(this.pointers.size>=2){
+      const [a,b]=[...this.pointers.values()];
+      this.pinch={center:center(a,b),distance:distance(a,b),angle:angle(a,b)};
+      return;
+    }
     if(this.pointers.size===1){
       const remaining=[...this.pointers.values()][0];
       this.start=null;this.pinch=null;
@@ -100,9 +121,11 @@ class GestureEngine {
   }
   wheel(e){
     e.preventDefault();
+    if(this.nativeGesture)return;
     if(e.shiftKey){this.onObject('rotate',null,e.deltaY);return;}
     if(e.altKey){this.onObject('scale',null,e.deltaY);return;}
     const zooming=e.ctrlKey||e.metaKey;
+    if(this.wheelQueue&&this.wheelQueue.kind!==(zooming?'zoom':'pan'))this.flushWheel();
     const unit=e.deltaMode===1?16:e.deltaMode===2?window.innerHeight:1;
     const dx=Math.max(-120,Math.min(120,e.deltaX*unit));
     const dy=Math.max(-120,Math.min(120,e.deltaY*unit));
@@ -113,11 +136,14 @@ class GestureEngine {
     }
     if(this.wheelFrame)return;
     this.wheelFrame=requestAnimationFrame(()=>{
-      const queued=this.wheelQueue; this.wheelQueue=null; this.wheelFrame=0;
-      if(!queued)return;
-      if(queued.kind==='zoom')this.onCamera('zoom',{delta:queued.delta*.72,x:queued.x,y:queued.y});
-      else this.onCamera('pan',-queued.dx,-queued.dy);
+      this.wheelFrame=0;this.flushWheel();
     });
+  }
+  flushWheel(){
+    const queued=this.wheelQueue;this.wheelQueue=null;
+    if(!queued)return;
+    if(queued.kind==='zoom')this.onCamera('zoom',{delta:queued.delta*.72,x:queued.x,y:queued.y});
+    else this.onCamera('pan',-queued.dx||0,-queued.dy||0);
   }
 }
 
@@ -236,7 +262,7 @@ function object(kind,active,a,b){const id=active?.id||state.selected;if(!id)retu
   if(kind==='scale')d.scale=Math.min(2.2,Math.max(.28,d.scale*(a>0?.97:1.03)));
   if(kind==='rotate'||kind==='scale')item.paper.setTransform(d); persist();
 }
-function release(active,e){tray.classList.remove('is-active');const item=objects.get(active.id);if(!item)return;item.paper.setState(InteractionState.REST);const r=tray.getBoundingClientRect();if(e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom){motion.crumple(item.node);state.objects=state.objects.filter(x=>x.id!==active.id);objects.delete(active.id);state.selected=null;toast('бумага убрана');}persist();render();}
+function release(active,e){tray.classList.remove('is-active');const item=objects.get(active.id);if(!item)return;item.paper.setState(InteractionState.REST);const r=tray.getBoundingClientRect();if(e.type!=='pointercancel'&&e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom){motion.crumple(item.node);state.objects=state.objects.filter(x=>x.id!==active.id);objects.delete(active.id);state.selected=null;toast('бумага убрана');}persist();render();}
 new GestureEngine({surface,onCamera:camera,onObject:(kind,active,a,b)=>{if(kind==='start')tray.classList.add('is-active');object(kind,active,a,b)},onRelease:release,onTap:(e,active)=>{if(active?.kind==='object'){const item=objects.get(active.id);if(item)open(item.data)}else if(e.target===surface){select(null)}}});
 $('#add').addEventListener('click',()=>input.click()); input.addEventListener('change',async()=>{const file=input.files?.[0];if(!file)return;const src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)});const data={id:`paper-${Date.now()}`,src,fullSrc:src,x:0,y:0,scale:.8,rotation:-2,title:'новый лист'};state.objects.push(data);renderObject(data);select(data.id);persist();toast('лист на столе');input.value='' });
 $('#share').addEventListener('click',()=>social.share()); $('#closeDrawer').addEventListener('click',close); $('#drawer').addEventListener('click',e=>{if(e.target===drawer)close()});
