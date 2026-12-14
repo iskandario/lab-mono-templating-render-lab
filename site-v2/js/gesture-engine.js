@@ -17,7 +17,9 @@ export class GestureEngine {
     this.surface.addEventListener('gesturechange',e=>{
       e.preventDefault();
       const scale=Number.isFinite(e.scale)&&e.scale>0?e.scale:1;
-      this.onCamera('pinch',{scale:scale/(this.nativeScale||1),dx:0,dy:0,center:{x:e.clientX,y:e.clientY}});
+      // Touch pointers already own their transform. Native GestureEvent is the
+      // trackpad path, not a second transform for those same two fingers.
+      if(this.pointers.size<2)this.onCamera('pinch',{scale:scale/(this.nativeScale||1),dx:0,dy:0,center:{x:e.clientX,y:e.clientY}});
       this.nativeScale=scale;
     },{passive:false});
     this.surface.addEventListener('gestureend',e=>{e.preventDefault();this.nativeGesture=false;this.nativeScale=1;},{passive:false});

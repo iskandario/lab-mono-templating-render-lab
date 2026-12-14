@@ -54,6 +54,17 @@ const regression=(name,reason,fn)=>test(name,{
   todo:process.argv.includes('--strict-regressions')?false:reason,
 },fn);
 
+test('native gesture events cannot double-apply a touch pointer pinch',t=>{
+  const f=fixture(t);
+  f.emit('pointerdown',{pointerId:1,clientX:100});
+  f.emit('pointerdown',{pointerId:2,clientX:200});
+  f.emit('gesturestart',{scale:1});
+  f.emit('pointermove',{pointerId:2,clientX:250});
+  f.emit('gesturechange',{scale:1.5});
+  assert.equal(f.camera.length,1);
+  assert.equal(f.camera[0][1].scale,1.5);
+});
+
 test('a stationary paper tap opens once and releases once',t=>{
   const f=fixture(t),target=paper();
   f.emit('pointerdown',{target});f.emit('pointerup',{target});

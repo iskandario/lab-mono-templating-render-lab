@@ -3830,7 +3830,9 @@ class GestureEngine {
     this.surface.addEventListener('gesturechange',e=>{
       e.preventDefault();
       const scale=Number.isFinite(e.scale)&&e.scale>0?e.scale:1;
-      this.onCamera('pinch',{scale:scale/(this.nativeScale||1),dx:0,dy:0,center:{x:e.clientX,y:e.clientY}});
+      // Touch pointers already own their transform. Native GestureEvent is the
+      // trackpad path, not a second transform for those same two fingers.
+      if(this.pointers.size<2)this.onCamera('pinch',{scale:scale/(this.nativeScale||1),dx:0,dy:0,center:{x:e.clientX,y:e.clientY}});
       this.nativeScale=scale;
     },{passive:false});
     this.surface.addEventListener('gestureend',e=>{e.preventDefault();this.nativeGesture=false;this.nativeScale=1;},{passive:false});
@@ -3996,6 +3998,7 @@ function updateCamera(camera,kind,payload,viewport){
 
 const $=s=>document.querySelector(s), stage=$('#paperStage'), surface=$('#surface'), tray=$('#tray'), input=$('#photoInput'), toastEl=$('#toast'), drawer=$('#drawer'), detailImage=$('#detailImage');
 const KEY='papergram-v2-room';
+const telegram=createTelegramCompat();
 const scans=Array.from({length:18},(_,i)=>({preview:`assets/papergram/thumbs/Скан ${42+i}.webp`,full:`assets/papergram/Скан ${42+i}.jpg`}));
 const seed=scans.map(({preview,full},i)=>({id:`paper-${i}`,src:preview,fullSrc:full,x:(i%6-2.5)*190,y:(Math.floor(i/6)-1)*190,scale:.72+(i%3)*.05,rotation:[-4,2,3,-2,1,-3][i%6]}));
 const saved=(()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}})();
@@ -4006,9 +4009,11 @@ const migrateObject=object=>{
   const index=Number(match[1])-42;
   return {...object,src:scans[index]?.preview||object.src,fullSrc:object.fullSrc||object.src};
 };
-const state={camera:{x:0,y:0,zoom:.82},objects:(saved?.objects?.length?saved.objects.map(migrateObject):structuredClone(seed)),selected:null};
+const restored=Array.isArray(saved?.objects)?saved.objects.filter(item=>item&&typeof item.id==='string'&&typeof item.src==='string').map(item=>({...migrateObject(item),x:Number.isFinite(item.x)?item.x:0,y:Number.isFinite(item.y)?item.y:0,scale:Number.isFinite(item.scale)?Math.max(.28,Math.min(2.2,item.scale)):.8,rotation:Number.isFinite(item.rotation)?item.rotation:0})):structuredClone(seed);
+const savedCamera=saved?.camera;
+const cameraRestored=savedCamera&&[savedCamera.x,savedCamera.y,savedCamera.zoom].every(Number.isFinite)&&savedCamera.zoom>0?{x:savedCamera.x,y:savedCamera.y,zoom:Math.max(.15,Math.min(5,savedCamera.zoom))}:{x:0,y:0,zoom:.82};
+const state={camera:cameraRestored,objects:restored,selected:null};
 const motion=new MotionEngine();
-const telegram=createTelegramCompat();
 const social=new SocialArchitecture({toast,telegram});
 const objects=new Map();
 function toast(text){toastEl.textContent=text;toastEl.classList.add('is-visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>toastEl.classList.remove('is-visible'),1700)}

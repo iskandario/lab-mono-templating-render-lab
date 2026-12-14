@@ -20,3 +20,18 @@ while(frames.length)frames.shift()();
 assert.match(get('#paperStage').style.transform,/translate3d\(-30px,20px,0\)/,'trackpad pan maps directly to screen pixels');
 assert.equal(writes,0,'gesture must not synchronously serialize the room');
 console.log('PASS: bundled startup, Telegram ready, 18 papers, direct trackpad pan, no synchronous storage');
+for(const [label,raw,count] of [
+  ['invalid JSON','{',18],
+  ['wrong collection type',JSON.stringify({objects:'not-an-array'}),18],
+  ['empty room',JSON.stringify({objects:[]}),0],
+  ['bad collection entries',JSON.stringify({objects:[null,{id:'bad'},{id:'valid',src:'data:image/png;base64,abc',x:'invalid',y:null}]}),1],
+]){
+  const roomNodes=new Map();let isReady=false;
+  const roomGet=selector=>{if(!roomNodes.has(selector))roomNodes.set(selector,node());return roomNodes.get(selector)};
+  const isolated={...context,document:{...context.document,querySelector:roomGet},
+    localStorage:{getItem(){assert.ok(isReady,'Telegram ready must precede storage parsing');return raw},setItem(){throw new Error('test must never rewrite room')}},
+    requestAnimationFrame(){return 1},window:{innerHeight:800,addEventListener(){},Telegram:{WebApp:{ready(){isReady=true},expand(){},onEvent(){}}}}};
+  vm.runInNewContext(readFileSync(new URL('./js/runtime.js',import.meta.url),'utf8'),isolated);
+  assert.equal(roomGet('#paperStage').children.length,count,label);
+}
+console.log('PASS: storage corruption, wrong schema, intentional empty room and partial malformed data do not block startup');
