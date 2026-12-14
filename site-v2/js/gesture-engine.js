@@ -49,6 +49,12 @@ export class GestureEngine {
   up(e){
     const was=this.active, isTap=this.start&&Math.hypot(e.clientX-this.start.x,e.clientY-this.start.y)<8;
     this.pointers.delete(e.pointerId);
+    if(this.pointers.size===1){
+      const remaining=[...this.pointers.values()][0];
+      this.start=null;this.pinch=null;
+      this.active=was?.id?{...was,kind:'object'}:{kind:'camera'};
+      return;
+    }
     if(this.pointers.size===0){
       if(isTap)this.onTap?.(e,was);
       if(was?.kind==='object'||was?.kind==='object-pinch')this.onRelease(was,e);
@@ -64,9 +70,9 @@ export class GestureEngine {
     const dx=Math.max(-120,Math.min(120,e.deltaX*unit));
     const dy=Math.max(-120,Math.min(120,e.deltaY*unit));
     if(zooming){
-      this.wheelQueue={kind:'zoom',delta:(this.wheelQueue?.delta||0)+dy,x:e.clientX,y:e.clientY};
+      this.wheelQueue={kind:'zoom',delta:(this.wheelQueue?.kind==='zoom'?this.wheelQueue.delta:0)+dy,x:e.clientX,y:e.clientY};
     }else{
-      this.wheelQueue={kind:'pan',dx:(this.wheelQueue?.dx||0)+dx,dy:(this.wheelQueue?.dy||0)+dy};
+      this.wheelQueue={kind:'pan',dx:(this.wheelQueue?.kind==='pan'?this.wheelQueue.dx:0)+dx,dy:(this.wheelQueue?.kind==='pan'?this.wheelQueue.dy:0)+dy};
     }
     if(this.wheelFrame)return;
     this.wheelFrame=requestAnimationFrame(()=>{

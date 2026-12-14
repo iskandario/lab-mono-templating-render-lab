@@ -3,6 +3,7 @@ import {MotionEngine} from './motion-engine.js';
 import {GestureEngine} from './gesture-engine.js';
 import {SocialArchitecture} from './social-architecture.js';
 import {createTelegramCompat} from './telegram-compat.js?v=3';
+import {updateCamera} from './camera-geometry.js';
 
 const $=s=>document.querySelector(s), stage=$('#paperStage'), surface=$('#surface'), tray=$('#tray'), input=$('#photoInput'), toastEl=$('#toast'), drawer=$('#drawer'), detailImage=$('#detailImage');
 const KEY='papergram-v2-room';
@@ -22,7 +23,9 @@ const telegram=createTelegramCompat();
 const social=new SocialArchitecture({toast,telegram});
 const objects=new Map();
 function toast(text){toastEl.textContent=text;toastEl.classList.add('is-visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>toastEl.classList.remove('is-visible'),1700)}
-function persist(){localStorage.setItem(KEY,JSON.stringify({camera:state.camera,objects:state.objects}))}
+function saveRoom(){try{localStorage.setItem(KEY,JSON.stringify({camera:state.camera,objects:state.objects}))}catch{}}
+function persist(){clearTimeout(persist.timer);persist.timer=setTimeout(saveRoom,350)}
+window.addEventListener('pagehide',saveRoom);
 function worldTransform(){stage.style.transform=`translate3d(${state.camera.x}px,${state.camera.y}px,0) scale(${state.camera.zoom})`}
 function renderObject(data){let node=objects.get(data.id)?.node;if(!node){node=document.createElement('article');node.className='paper-object';node.dataset.paperId=data.id;node.innerHTML='<span class="paper-ink"></span><span class="paper-caption"></span>';ContactShadow.mount(node);stage.append(node);const paper=new PaperObject(data);paper.mount(node);objects.set(data.id,{data,paper,node});node.addEventListener('dblclick',()=>open(data));}
   const item=objects.get(data.id); item.paper.setTransform(data); node.classList.toggle('is-selected',state.selected===data.id); node.querySelector('.paper-caption').textContent=data.title||'бумага';
@@ -33,16 +36,9 @@ function select(id){state.selected=id;telegram.haptic('selection');render();}
 function open(data){detailImage.src=data.fullSrc||data.src;drawer.hidden=false;requestAnimationFrame(()=>drawer.classList.add('is-open'));select(data.id);}
 function close(){drawer.classList.remove('is-open');setTimeout(()=>{drawer.hidden=true},360);}
 function camera(kind,payload){
-  if(kind==='pan'){state.camera.x+=payload/state.camera.zoom;state.camera.y+=arguments[2]/state.camera.zoom}
-  if(kind==='zoom'){
-    const old=state.camera.zoom, next=Math.min(2.8,Math.max(.28,old*Math.exp(-payload.delta*.0015))), ratio=next/old;
-    state.camera.x+=(1-ratio)*(payload.x-innerWidth/2-state.camera.x); state.camera.y+=(1-ratio)*(payload.y-innerHeight/2-state.camera.y); state.camera.zoom=next;
-  }
-  if(kind==='pinch'){
-    const old=state.camera.zoom,next=Math.min(2.8,Math.max(.28,old*payload.scale)),ratio=next/old;
-    state.camera.x+=(1-ratio)*(payload.center.x-innerWidth/2-state.camera.x)+payload.dx/old;
-    state.camera.y+=(1-ratio)*(payload.center.y-innerHeight/2-state.camera.y)+payload.dy/old; state.camera.zoom=next;
-  }
+  const rect=surface.getBoundingClientRect();
+  const input=kind==='pan'?{dx:payload,dy:arguments[2]}:payload;
+  state.camera=updateCamera(state.camera,kind,input,rect);
   worldTransform();persist();
 }
 function object(kind,active,a,b){const id=active?.id||state.selected;if(!id)return;const item=objects.get(id);if(!item)return;const d=item.data;

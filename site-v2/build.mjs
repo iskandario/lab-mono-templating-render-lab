@@ -1,0 +1,11 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const root=new URL('./',import.meta.url);
+const modules=['material-engine','motion-engine','gesture-engine','social-architecture','telegram-compat','camera-geometry','app'];
+const code='(()=>{\n'+modules.map(name=>readFileSync(new URL(`js/${name}.js`,root),'utf8').replace(/^import .*;\n/gm,'').replace(/\bexport /g,'')).join('\n')+'\n})();';
+const hash=createHash('sha256').update(code).digest('hex').slice(0,12);
+writeFileSync(new URL('js/runtime.js',root),code);
+const file=new URL('index.html',root);
+const html=readFileSync(file,'utf8').replace(/<script (?:type="module" )?src="\.\/js\/(?:app|runtime)\.js[^" ]*"[^>]*><\/script>/,`<script src="./js/runtime.js?v=${hash}" defer></script>`);
+writeFileSync(file,html);
+console.log(`runtime ${hash}, ${Buffer.byteLength(code)} bytes; single script, no module waterfall`);
