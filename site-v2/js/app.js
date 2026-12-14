@@ -55,3 +55,5 @@ $('#add').addEventListener('click',()=>input.click()); input.addEventListener('c
 $('#share').addEventListener('click',()=>social.share()); $('#closeDrawer').addEventListener('click',close); $('#drawer').addEventListener('click',e=>{if(e.target===drawer)close()});
 window.addEventListener('keydown',e=>{if(e.key==='0'){state.camera={x:0,y:0,zoom:.82};render();persist()} if((e.key==='+'||e.key==='=')&&!e.metaKey&&!e.ctrlKey){camera('zoom',{delta:-120,x:innerWidth/2,y:innerHeight/2})} if(e.key==='-'&&!e.metaKey&&!e.ctrlKey){camera('zoom',{delta:120,x:innerWidth/2,y:innerHeight/2})}});
 window.addEventListener('resize',worldTransform); render();
+window.papergramMark?.('scene-created');
+requestAnimationFrame(()=>requestAnimationFrame(()=>window.papergramMark?.('scene-painted')));

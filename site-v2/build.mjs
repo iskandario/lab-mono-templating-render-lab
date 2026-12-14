@@ -10,6 +10,7 @@ const html=readFileSync(file,'utf8').replace(/<script (?:type="module" )?src="\.
 writeFileSync(file,html);
 const inlineScript=text=>text.replace(/<\/script/gi,'<\\/script');
 const launch=html
+  .replace('<head>','<head><script>'+inlineScript(readFileSync(new URL('js/boot-metrics.js',root),'utf8'))+'</script>')
   .replace(/<script src="\.\/js\/vendor\/telegram-web-app\.js[^>]*><\/script>/,'')
   .replace(/<link rel="stylesheet" href="\.\/(styles|v2-fixes)\.css[^\"]*">/g,(_,name)=>'<style>'+readFileSync(new URL(`${name}.css`,root),'utf8')+'</style>')
   .replace(/<script src="\.\/js\/runtime\.js[^>]*><\/script>/,()=>'<script>'+inlineScript(readFileSync(new URL('js/vendor/telegram-web-app.js',root),'utf8'))+'</script><script>'+inlineScript(code)+'</script>');

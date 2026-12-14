@@ -1,0 +1,22 @@
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+function node(){return {style:{setProperty(){}},dataset:{},children:[],events:{},classList:{add(){},remove(){},toggle(){}},append(child){this.children.push(child)},querySelector(){return node()},addEventListener(name,fn){this.events[name]=fn},getBoundingClientRect(){return {width:1000,height:800,left:0,top:0,right:1000,bottom:800}}};}
+const nodes=new Map();
+const get=selector=>{if(!nodes.has(selector))nodes.set(selector,node());return nodes.get(selector)};
+const frames=[];let writes=0,ready=0;
+const context={console,URL,Map,Math,JSON,Date,structuredClone,setTimeout,clearTimeout,innerWidth:1000,innerHeight:800,
+ document:{querySelector:get,documentElement:node(),createElement:node},
+ localStorage:{getItem(){return null},setItem(){writes++}},
+ matchMedia(){return {matches:false}},requestAnimationFrame(fn){frames.push(fn);return frames.length},
+ window:{innerHeight:800,addEventListener(){},Telegram:{WebApp:{ready(){ready++},expand(){},onEvent(){}}}}};
+vm.runInNewContext(readFileSync(new URL('./js/runtime.js',import.meta.url),'utf8'),context);
+assert.equal(ready,1,'runtime must signal Telegram readiness');
+assert.equal(get('#paperStage').children.length,18,'room must create all papers');
+assert.equal(writes,0,'startup must not rewrite persisted user data');
+const surface=get('#surface');
+surface.events.wheel({preventDefault(){},deltaX:30,deltaY:-20,deltaMode:0,ctrlKey:false,metaKey:false});
+while(frames.length)frames.shift()();
+assert.match(get('#paperStage').style.transform,/translate3d\(-30px,20px,0\)/,'trackpad pan maps directly to screen pixels');
+assert.equal(writes,0,'gesture must not synchronously serialize the room');
+console.log('PASS: bundled startup, Telegram ready, 18 papers, direct trackpad pan, no synchronous storage');

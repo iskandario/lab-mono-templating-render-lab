@@ -15,6 +15,7 @@ export function createTelegramCompat(){
     if(!tg)return;
     try{
       tg.ready();
+      window.papergramMark?.('telegram-ready');
       tg.expand();
       tg.setHeaderColor?.('#eee9dd');
       tg.setBackgroundColor?.('#eee9dd');
