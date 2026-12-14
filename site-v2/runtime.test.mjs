@@ -5,11 +5,12 @@ function node(){return {style:{setProperty(){}},dataset:{},children:[],events:{}
 const nodes=new Map();
 const get=selector=>{if(!nodes.has(selector))nodes.set(selector,node());return nodes.get(selector)};
 const frames=[];let writes=0,ready=0;
+const windowEvents={};
 const context={console,URL,Map,Math,JSON,Date,structuredClone,setTimeout,clearTimeout,innerWidth:1000,innerHeight:800,
  document:{querySelector:get,documentElement:node(),createElement:node},
  localStorage:{getItem(){return null},setItem(){writes++}},
  matchMedia(){return {matches:false}},requestAnimationFrame(fn){frames.push(fn);return frames.length},
- window:{innerHeight:800,addEventListener(){},Telegram:{WebApp:{ready(){ready++},expand(){},onEvent(){}}}}};
+ window:{innerHeight:800,addEventListener(name,fn){windowEvents[name]=fn},Telegram:{WebApp:{ready(){ready++},expand(){},onEvent(){}}}}};
 vm.runInNewContext(readFileSync(new URL('./js/runtime.js',import.meta.url),'utf8'),context);
 assert.equal(ready,1,'runtime must signal Telegram readiness');
 assert.equal(get('#paperStage').children.length,18,'room must create all papers');
@@ -19,6 +20,12 @@ surface.events.wheel({preventDefault(){},deltaX:30,deltaY:-20,deltaMode:0,ctrlKe
 while(frames.length)frames.shift()();
 assert.match(get('#paperStage').style.transform,/translate3d\(-30px,20px,0\)/,'trackpad pan maps directly to screen pixels');
 assert.equal(writes,0,'gesture must not synchronously serialize the room');
+const zoomBefore=Number(get('#paperStage').style.transform.match(/scale\(([^)]+)\)/)[1]);
+windowEvents.keydown({key:'+'});
+const zoomAfter=Number(get('#paperStage').style.transform.match(/scale\(([^)]+)\)/)[1]);
+assert.ok(zoomAfter/zoomBefore>1.15&&zoomAfter/zoomBefore<1.25,'keyboard zoom must use a small predictable increment');
+windowEvents.keydown({key:'-'});
+assert.ok(Math.abs(Number(get('#paperStage').style.transform.match(/scale\(([^)]+)\)/)[1])-zoomBefore)<1e-8,'opposite keyboard zoom must undo the increment');
 console.log('PASS: bundled startup, Telegram ready, 18 papers, direct trackpad pan, no synchronous storage');
 for(const [label,raw,count] of [
   ['invalid JSON','{',18],
